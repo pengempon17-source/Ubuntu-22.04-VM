@@ -17,13 +17,38 @@ WORKDIR /vm/ubuntu22
 
 # 2. Download Ubuntu Cloud Image
 RUN wget https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img \
-    -O ubuntu22.qcow2
+    -O /vm/ubuntu22/ubuntu22.qcow2
 
 # 3. Cloud-Init Config (User & SSH)
-RUN echo "#cloud-config\nssh_pwauth: true\ndisable_root: false\nchpasswd:\n  list: |\n    root:root\n  expire: false\nruncmd:\n  - sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config\n  - systemctl restart ssh\n  - curl -fsSL https://tailscale.com/install.sh | sh\n  - tailscale up --auth-key tskey-auth-kijgpG6sM821CNTRL-qwqvgsaybDP9WfH8P6GZDPbAgNQ9G6Py" > user-data && \
-    echo "instance-id: ubuntu22\nlocal-hostname: ubuntu22" > meta-data && \
-    cloud-localds seed.iso user-data meta-data
+RUN cat <<EOF > /vm/ubuntu22/user-data
+#cloud-config
+ssh_pwauth: true
+disable_root: false
 
+chpasswd:
+  list: |
+    root:root
+  expire: false
+
+# Ini wajib supaya SSH root tidak diblokir oleh sistem
+runcmd:
+  - sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
+  - systemctl restart ssh
+  # --- Auto Install Tailscale ---
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  # Ganti YOUR_AUTH_KEY dengan Auth Key dari dashboard Tailscale jika ingin auto-login
+  - tailscale up --auth-key tskey-auth-kijgpG6sM821CNTRL-qwqvgsaybDP9WfH8P6GZDPbAgNQ9G6Py
+EOF
+
+RUN cat <<EOF > /vm/ubuntu22/meta-data
+instance-id: ubuntu22
+local-hostname: ubuntu22
+EOF
+
+RUN cloud-localds /vm/ubuntu22/seed.iso \
+    /vm/ubuntu22/user-data \
+    /vm/ubuntu22/meta-data
+    
 # 4. Expose SSH Port (dari VM)
 EXPOSE 2222
 

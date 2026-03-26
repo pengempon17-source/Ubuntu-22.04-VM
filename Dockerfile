@@ -16,11 +16,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /vm/ubuntu22
 
 # 2. Download Ubuntu Cloud Image
-RUN wget -q https://cloud-images.ubuntu.com \
+RUN wget https://cloud-images.ubuntu.com/jammy/current/jammy-server-cloudimg-amd64.img \
     -O ubuntu22.qcow2
 
 # 3. Cloud-Init Config (User & SSH)
-RUN echo "#cloud-config\nssh_pwauth: true\ndisable_root: false\nchpasswd:\n  list: |\n    root:root\n  expire: false\nruncmd:\n  - sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config\n  - systemctl restart ssh\n  - curl -fsSL https://tailscale.com | sh\n  - tailscale up --auth-key tskey-auth-kijgpG6sM821CNTRL-qwqvgsaybDP9WfH8P6GZDPbAgNQ9G6Py" > user-data && \
+RUN echo "#cloud-config\nssh_pwauth: true\ndisable_root: false\nchpasswd:\n  list: |\n    root:root\n  expire: false\nruncmd:\n  - sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config\n  - systemctl restart ssh\n  - curl -fsSL https://tailscale.com/install.sh | sh\n  - tailscale up --auth-key tskey-auth-kijgpG6sM821CNTRL-qwqvgsaybDP9WfH8P6GZDPbAgNQ9G6Py" > user-data && \
     echo "instance-id: ubuntu22\nlocal-hostname: ubuntu22" > meta-data && \
     cloud-localds seed.iso user-data meta-data
 
